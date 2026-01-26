@@ -8,7 +8,7 @@ class PaymentsController < ApplicationController
     if result.success?
       render_success(result.data, status: :created)
     else
-      status = result.errors.any? { |e| e.include?("find") } ? :not_found : :unprocessable_entity
+      status = result.not_found? ? :not_found : :unprocessable_entity
       render_error(result.errors, status: status)
     end
   end

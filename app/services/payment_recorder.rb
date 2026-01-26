@@ -11,15 +11,15 @@ class PaymentRecorder
 
   def call
     validate_params
-    return failure if @errors.any?
+    return validation_failure if @errors.any?
 
     record_payment
   rescue ActiveRecord::RecordNotFound => e
     @errors << e.message
-    failure
+    not_found_failure
   rescue StandardError => e
     @errors << e.message
-    failure
+    validation_failure
   end
 
   def success?
@@ -45,16 +45,20 @@ class PaymentRecorder
       success
     else
       @errors = @payment.errors.full_messages
-      failure
+      validation_failure
     end
   end
 
   def success
-    Result.new(success: true, data: payment_response, errors: [])
+    ServiceResult.new(success: true, data: payment_response, errors: [], error_type: nil)
   end
 
-  def failure
-    Result.new(success: false, data: nil, errors: @errors)
+  def validation_failure
+    ServiceResult.new(success: false, data: nil, errors: @errors, error_type: :validation_error)
+  end
+
+  def not_found_failure
+    ServiceResult.new(success: false, data: nil, errors: @errors, error_type: :not_found)
   end
 
   def payment_response
@@ -64,24 +68,5 @@ class PaymentRecorder
       amount: @payment.amount.to_s,
       created_at: @payment.created_at
     }
-  end
-
-  # Result object for service responses
-  class Result
-    attr_reader :data, :errors
-
-    def initialize(success:, data:, errors:)
-      @success = success
-      @data = data
-      @errors = errors
-    end
-
-    def success?
-      @success
-    end
-
-    def failure?
-      !@success
-    end
   end
 end

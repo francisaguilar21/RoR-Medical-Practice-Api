@@ -49,6 +49,19 @@ class PatientCreatorTest < ActiveSupport::TestCase
     assert_includes result.errors, "Company name can't be blank"
   end
 
+  test "fails when company_name contains only whitespace" do
+    params = {
+      name: "John Doe",
+      email: "john@example.com",
+      phone: "555-1234",
+      company_name: "   "
+    }
+
+    result = PatientCreator.new(params).call
+    assert result.failure?
+    assert_includes result.errors, "Company name can't be blank"
+  end
+
   test "fails when name is blank" do
     params = {
       name: "",

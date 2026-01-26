@@ -11,15 +11,15 @@ class PatientCreator
 
   def call
     validate_params
-    return failure if @errors.any?
+    return validation_failure if @errors.any?
 
     create_patient_with_company
   rescue ActiveRecord::RecordInvalid => e
     @errors << e.message
-    failure
+    validation_failure
   rescue StandardError => e
     @errors << e.message
-    failure
+    validation_failure
   end
 
   def success?
@@ -29,7 +29,11 @@ class PatientCreator
   private
 
   def validate_params
-    @errors << "Company name can't be blank" if @params[:company_name].blank?
+    # Strip and normalize company_name before validation
+    company_name = @params[:company_name].to_s.strip
+    @params[:company_name] = company_name
+
+    @errors << "Company name can't be blank" if company_name.blank?
     @errors << "Name can't be blank" if @params[:name].blank?
   end
 
@@ -40,18 +44,19 @@ class PatientCreator
       @patient = build_patient(company)
 
       if @patient.save
-        success
+        return success
       else
         @errors = @patient.errors.full_messages
         raise ActiveRecord::Rollback
       end
     end
 
-    success? ? success : failure
+    # Only reached if transaction rolled back
+    validation_failure
   end
 
   def find_or_create_company
-    Company.find_or_create_by!(name: @params[:company_name].strip.downcase)
+    Company.find_or_create_by!(name: @params[:company_name].downcase)
   end
 
   def build_patient(company)
@@ -64,11 +69,11 @@ class PatientCreator
   end
 
   def success
-    Result.new(success: true, data: patient_response, errors: [])
+    ServiceResult.new(success: true, data: patient_response, errors: [], error_type: nil)
   end
 
-  def failure
-    Result.new(success: false, data: nil, errors: @errors)
+  def validation_failure
+    ServiceResult.new(success: false, data: nil, errors: @errors, error_type: :validation_error)
   end
 
   def patient_response
@@ -82,24 +87,5 @@ class PatientCreator
         name: @patient.company.name
       }
     }
-  end
-
-  # Result object for service responses
-  class Result
-    attr_reader :data, :errors
-
-    def initialize(success:, data:, errors:)
-      @success = success
-      @data = data
-      @errors = errors
-    end
-
-    def success?
-      @success
-    end
-
-    def failure?
-      !@success
-    end
   end
 end

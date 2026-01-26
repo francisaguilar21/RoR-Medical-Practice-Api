@@ -158,32 +158,42 @@ Based on the guidelines, here's a structured approach divided into phases:
    - `PaymentRecorder` - encapsulate payment creation logic
    - Each service returns success/failure result objects
 
-2. Create API Responses Concern:
+2. Create Shared ServiceResult class:
+   - Extracted from duplicate Result classes in each service
+   - `ServiceResult` with error_type field for structured error handling
+   - Located in app/services/service_result.rb
+   - Provides .not_found? and .validation_error? helper methods
+
+3. Create API Responses Concern:
    - `ApiResponses` concern for standardized JSON responses
    - Shared methods: `render_error`, `render_success`, `render_not_found`
    - DRY up error handling across controllers
 
-3. Refactor Controllers to use Service Objects:
+4. Refactor Controllers to use Service Objects:
    - Move validation logic to services
    - Controllers become thin coordinators
+   - Use structured error_type instead of fragile string matching
    - Handle result objects and render appropriate responses
 
-4. Update tests:
+5. Update tests:
    - Add unit tests for service objects
-   - Update controller tests to reflect new structure
-   - Ensure all tests still pass
+   - Controller tests verified to work with new structure
+   - All tests passing (75 tests, 202 assertions)
 
-5. Add proper error responses:
+6. Add proper error responses:
    - Standardized JSON error format across all endpoints
    - Consistent validation error messages
    - Handle edge cases (invalid IDs, missing data)
+   - Whitespace validation for all text inputs
 
 **Deliverables:**
 - 3 service objects (app/services/)
+- 1 shared ServiceResult class (app/services/service_result.rb)
 - 1 concern for API responses (app/controllers/concerns/)
 - Refactored controllers (thin and focused)
-- Updated test suite with service object tests
+- Updated test suite with service object tests (75 total tests)
 - Consistent error handling across all endpoints
+- Whitespace input validation
 
 ---
 

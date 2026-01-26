@@ -11,15 +11,15 @@ class AppointmentCreator
 
   def call
     validate_params
-    return failure if @errors.any?
+    return validation_failure if @errors.any?
 
     create_appointment
   rescue ActiveRecord::RecordNotFound => e
     @errors << e.message
-    failure
+    not_found_failure
   rescue StandardError => e
     @errors << e.message
-    failure
+    validation_failure
   end
 
   def success?
@@ -29,7 +29,11 @@ class AppointmentCreator
   private
 
   def validate_params
-    @errors << "Treatment code can't be blank" if @params[:treatment_code].blank?
+    # Strip and normalize treatment_code before validation
+    treatment_code = @params[:treatment_code].to_s.strip
+    @params[:treatment_code] = treatment_code
+
+    @errors << "Treatment code can't be blank" if treatment_code.blank?
     @errors << "Patient ID can't be blank" if @params[:patient_id].blank?
   end
 
@@ -44,13 +48,13 @@ class AppointmentCreator
 
     # Check for modifier errors before saving
     assign_modifiers if @params[:modifier_codes].present?
-    return failure if @errors.any?
+    return validation_failure if @errors.any?
 
     if @appointment.save
       success
     else
       @errors = @appointment.errors.full_messages
-      failure
+      validation_failure
     end
   end
 
@@ -70,11 +74,15 @@ class AppointmentCreator
   end
 
   def success
-    Result.new(success: true, data: appointment_response, errors: [])
+    ServiceResult.new(success: true, data: appointment_response, errors: [], error_type: nil)
   end
 
-  def failure
-    Result.new(success: false, data: nil, errors: @errors)
+  def validation_failure
+    ServiceResult.new(success: false, data: nil, errors: @errors, error_type: :validation_error)
+  end
+
+  def not_found_failure
+    ServiceResult.new(success: false, data: nil, errors: @errors, error_type: :not_found)
   end
 
   def appointment_response
@@ -92,24 +100,5 @@ class AppointmentCreator
       total_price: @appointment.total_price.to_s,
       created_at: @appointment.created_at
     }
-  end
-
-  # Result object for service responses
-  class Result
-    attr_reader :data, :errors
-
-    def initialize(success:, data:, errors:)
-      @success = success
-      @data = data
-      @errors = errors
-    end
-
-    def success?
-      @success
-    end
-
-    def failure?
-      !@success
-    end
   end
 end

@@ -109,12 +109,23 @@ class AppointmentCreatorTest < ActiveSupport::TestCase
     params = {
       patient_id: @patient.id,
       treatment_code: "TEST",
-      modifier_codes: [ "MOD1", "INVALID" ]
+      modifier_codes: [ "INVALID1", "INVALID2" ]
     }
 
     result = AppointmentCreator.new(params).call
     assert result.failure?
-    assert result.errors.any? { |e| e.include?("INVALID") }
+    assert_includes result.errors.first, "One or more modifier codes not found: INVALID1, INVALID2"
+  end
+
+  test "fails when patient_id is blank" do
+    params = {
+      patient_id: nil,
+      treatment_code: "TEST"
+    }
+
+    result = AppointmentCreator.new(params).call
+    assert result.failure?
+    assert_includes result.errors, "Patient ID can't be blank"
   end
 
   test "fails when treatment_code is blank" do
