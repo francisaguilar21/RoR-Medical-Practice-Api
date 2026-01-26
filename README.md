@@ -66,55 +66,66 @@ The script will:
 4. Record a $100 payment
 5. Display the company's outstanding balance
 
-## API Endpoints
+## API Documentation
 
-### Create Patient
-```bash
-POST /patients
-Content-Type: application/json
+For detailed API endpoint documentation including request/response examples and error handling, see:
 
-{
-  "patient": {
-    "name": "John Doe",
-    "email": "john@example.com",
-    "phone": "555-1234",
-    "company_name": "Acme Corporation"
-  }
-}
+**[API Endpoints Documentation](docs/API_Endpoints.md)**
+
+### Quick Reference
+
+- `POST /patients` - Create a patient with company
+- `POST /appointments` - Create an appointment with optional modifiers
+- `POST /payments` - Record a payment
+- `GET /companies/balances` - Get all company outstanding balances
+
+---
+
+## Design Decisions
+
+### Monetary Values
+All monetary fields (prices, amounts, balances) use **BigDecimal** with `precision: 10, scale: 2` to ensure accurate financial calculations without floating-point errors.
+
+### Case-Insensitive Lookups
+- **Company names** are normalized to lowercase and stored with a unique index for case-insensitive matching
+- **Treatment and modifier codes** are normalized to uppercase for consistent lookup
+
+### Automatic Price Calculation
+Appointment total prices are automatically calculated using:
+- `before_validation :set_total_price, on: :create` - sets initial price
+- `after_add/after_remove` callbacks on modifiers - recalculates when modifiers change
+
+This ensures prices are always accurate and prevents manual override errors.
+
+### Database Normalization
+- Companies are stored separately to avoid duplication
+- Treatments and modifiers are seeded from `data/treatment_data.json`
+- Many-to-many relationship between appointments and modifiers uses a join table
+
+### Transaction Safety
+Patient creation wraps company lookup/creation in a database transaction to prevent orphan companies if patient validation fails.
+
+### Query Optimization
+Company balances endpoint pre-aggregates appointment and payment totals in 2 SQL queries instead of querying per company (N+1 prevention).
+
+---
+
+## Database Schema
+
+### Tables
+
+- **companies**: `id`, `name` (unique, lowercase), `created_at`, `updated_at`
+- **patients**: `id`, `name`, `email`, `phone`, `company_id`, `created_at`, `updated_at`
+- **treatments**: `id`, `code` (unique, uppercase), `name`, `price`, `duration_minutes`, `created_at`, `updated_at`
+- **modifiers**: `id`, `code` (unique, uppercase), `name`, `description`, `price_adjustment`, `created_at`, `updated_at`
+- **appointments**: `id`, `patient_id`, `treatment_id`, `total_price`, `created_at`, `updated_at`
+- **appointment_modifiers**: `id`, `appointment_id`, `modifier_id` (composite unique index), `created_at`, `updated_at`
+- **payments**: `id`, `patient_id`, `amount`, `created_at`, `updated_at`
+
+### Relationships
+
 ```
-
-### Create Appointment
-```bash
-POST /appointments
-Content-Type: application/json
-
-{
-  "appointment": {
-    "patient_id": 1,
-    "treatment_code": "PEM",
-    "modifier_codes": ["URGENT", "EXECUTIVE"]
-  }
-}
+Company (1) ──< (N) Patient (1) ──< (N) Appointment (N) >──< (N) Modifier
+                      │                       │
+                      └──< (N) Payment        └──> (1) Treatment
 ```
-
-Note: `modifier_codes` is optional and can be omitted.
-
-### Record Payment
-```bash
-POST /payments
-Content-Type: application/json
-
-{
-  "payment": {
-    "patient_id": 1,
-    "amount": "100.00"
-  }
-}
-```
-
-### Get Company Balances
-```bash
-GET /companies/balances
-```
-
-Returns all companies with their outstanding balances (total appointments - total payments).

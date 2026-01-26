@@ -2,6 +2,9 @@ class Appointment < ApplicationRecord
   belongs_to :patient
   belongs_to :treatment
   has_many :appointment_modifiers, dependent: :destroy
+
+  # IMPORTANT: after_add/after_remove callbacks recalculate price when modifiers change
+  # This ensures total_price stays accurate throughout the appointment lifecycle
   has_many :modifiers, through: :appointment_modifiers, after_add: :recalculate_price, after_remove: :recalculate_price
 
   validates :total_price, presence: true, numericality: { greater_than_or_equal_to: 0 }
@@ -14,7 +17,8 @@ class Appointment < ApplicationRecord
 
     base_price = treatment.price
 
-    # Use loaded modifiers (in-memory) if available, otherwise query database
+    # OPTIMIZATION: Check if modifiers are already loaded in memory to avoid N+1 query
+    # Use Ruby sum for loaded associations, SQL SUM for unloaded
     modifiers_total = if modifiers.loaded?
                         modifiers.sum(&:price_adjustment)
     else
