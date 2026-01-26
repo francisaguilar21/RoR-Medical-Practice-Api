@@ -129,3 +129,10 @@ Company (1) ──< (N) Patient (1) ──< (N) Appointment (N) >──< (N) Mod
                       │                       │
                       └──< (N) Payment        └──> (1) Treatment
 ```
+
+### What I want to improve:
+
+1. Swagger to allow client applications to consume the APIs a lot easier.
+2. Consider having a payment history since in a real world scenario, there would be a lot of transactions and it would be great to have a history.
+3. Implementing an audit log to track data changes & transactions.
+4. Implement logging for better tracking & be able to see if there are slow API processing.
