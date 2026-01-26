@@ -8,6 +8,14 @@ class Company < ApplicationRecord
   # Normalize name for case-insensitive uniqueness
   before_validation :normalize_name
 
+  # Calculate outstanding balance: total appointment costs - total payments
+  def outstanding_balance
+    total_appointments = appointments.sum(:total_price)
+    total_payments = payments.sum(:amount)
+
+    total_appointments - total_payments
+  end
+
   private
 
   def normalize_name
