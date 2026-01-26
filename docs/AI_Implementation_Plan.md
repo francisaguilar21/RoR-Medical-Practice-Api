@@ -145,27 +145,45 @@ Based on the guidelines, here's a structured approach divided into phases:
 
 ---
 
-### **Phase 6: Error Handling & Refinement** 🛡️
-**Goal:** Add robust error handling and polish the API
+### **Phase 6: Refactoring & Architecture Refinement** 🛡️
+
+**Goals:** 
+- Slim down controllers using Service Objects and Concerns, improve code organization
+- Add robust error handling and polish the API
 
 **Tasks:**
-1. Add proper error responses:
-   - Standardized JSON error format
-   - Validation error messages
+1. Create Service Objects for complex business logic:
+   - `PatientCreator` - encapsulate patient + company creation with transaction
+   - `AppointmentCreator` - handle appointment + modifiers association
+   - `PaymentRecorder` - encapsulate payment creation logic
+   - Each service returns success/failure result objects
+
+2. Create API Responses Concern:
+   - `ApiResponses` concern for standardized JSON responses
+   - Shared methods: `render_error`, `render_success`, `render_not_found`
+   - DRY up error handling across controllers
+
+3. Refactor Controllers to use Service Objects:
+   - Move validation logic to services
+   - Controllers become thin coordinators
+   - Handle result objects and render appropriate responses
+
+4. Update tests:
+   - Add unit tests for service objects
+   - Update controller tests to reflect new structure
+   - Ensure all tests still pass
+
+5. Add proper error responses:
+   - Standardized JSON error format across all endpoints
+   - Consistent validation error messages
    - Handle edge cases (invalid IDs, missing data)
 
-2. Add request parameter validation:
-   - Strong parameters in controllers
-   - Type checking where appropriate
-
-3. Enhance validations if needed based on testing
-
-4. Add request/response examples to README
-
 **Deliverables:**
+- 3 service objects (app/services/)
+- 1 concern for API responses (app/controllers/concerns/)
+- Refactored controllers (thin and focused)
+- Updated test suite with service object tests
 - Consistent error handling across all endpoints
-- Updated README with API documentation
-- Any additional validations discovered during testing
 
 ---
 
