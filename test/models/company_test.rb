@@ -19,21 +19,19 @@ class CompanyTest < ActiveSupport::TestCase
     patient = Patient.create!(name: "John Doe", company: @company)
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("150.00")
+      treatment: @treatment
     )
 
-    assert_equal BigDecimal("150.00"), @company.outstanding_balance
+    assert_equal BigDecimal("100.00"), @company.outstanding_balance
   end
 
   test "outstanding_balance is zero when payments match appointments" do
     patient = Patient.create!(name: "John Doe", company: @company)
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("150.00")
+      treatment: @treatment
     )
-    Payment.create!(patient: patient, amount: BigDecimal("150.00"))
+    Payment.create!(patient: patient, amount: BigDecimal("100.00"))
 
     assert_equal BigDecimal("0"), @company.outstanding_balance
   end
@@ -42,24 +40,22 @@ class CompanyTest < ActiveSupport::TestCase
     patient = Patient.create!(name: "John Doe", company: @company)
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("150.00")
+      treatment: @treatment
     )
     Payment.create!(patient: patient, amount: BigDecimal("75.00"))
 
-    assert_equal BigDecimal("75.00"), @company.outstanding_balance
+    assert_equal BigDecimal("25.00"), @company.outstanding_balance
   end
 
   test "outstanding_balance is negative when overpaid" do
     patient = Patient.create!(name: "John Doe", company: @company)
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("150.00")
+      treatment: @treatment
     )
     Payment.create!(patient: patient, amount: BigDecimal("200.00"))
 
-    assert_equal BigDecimal("-50.00"), @company.outstanding_balance
+    assert_equal BigDecimal("-100.00"), @company.outstanding_balance
   end
 
   test "outstanding_balance aggregates across multiple patients" do
@@ -68,20 +64,18 @@ class CompanyTest < ActiveSupport::TestCase
 
     Appointment.create!(
       patient: patient1,
-      treatment: @treatment,
-      total_price: BigDecimal("150.00")
+      treatment: @treatment
     )
     Appointment.create!(
       patient: patient2,
-      treatment: @treatment,
-      total_price: BigDecimal("200.00")
+      treatment: @treatment
     )
 
     Payment.create!(patient: patient1, amount: BigDecimal("100.00"))
     Payment.create!(patient: patient2, amount: BigDecimal("50.00"))
 
-    # Total appointments: 350, Total payments: 150, Balance: 200
-    assert_equal BigDecimal("200.00"), @company.outstanding_balance
+    # Total appointments: 200, Total payments: 150, Balance: 50
+    assert_equal BigDecimal("50.00"), @company.outstanding_balance
   end
 
   test "outstanding_balance handles multiple appointments per patient" do
@@ -89,24 +83,21 @@ class CompanyTest < ActiveSupport::TestCase
 
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("100.00")
+      treatment: @treatment
     )
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("150.00")
+      treatment: @treatment
     )
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("75.00")
+      treatment: @treatment
     )
 
     Payment.create!(patient: patient, amount: BigDecimal("200.00"))
 
-    # Total appointments: 325, Total payments: 200, Balance: 125
-    assert_equal BigDecimal("125.00"), @company.outstanding_balance
+    # Total appointments: 300, Total payments: 200, Balance: 100
+    assert_equal BigDecimal("100.00"), @company.outstanding_balance
   end
 
   test "outstanding_balance handles multiple payments per patient" do
@@ -114,16 +105,15 @@ class CompanyTest < ActiveSupport::TestCase
 
     Appointment.create!(
       patient: patient,
-      treatment: @treatment,
-      total_price: BigDecimal("500.00")
+      treatment: @treatment
     )
 
     Payment.create!(patient: patient, amount: BigDecimal("100.00"))
     Payment.create!(patient: patient, amount: BigDecimal("150.00"))
     Payment.create!(patient: patient, amount: BigDecimal("200.00"))
 
-    # Total appointments: 500, Total payments: 450, Balance: 50
-    assert_equal BigDecimal("50.00"), @company.outstanding_balance
+    # Total appointments: 100, Total payments: 450, Balance: -350 (overpaid)
+    assert_equal BigDecimal("-350.00"), @company.outstanding_balance
   end
 
   test "company name is required" do
@@ -147,5 +137,41 @@ class CompanyTest < ActiveSupport::TestCase
   test "company name strips whitespace" do
     company = Company.create!(name: "  Whitespace Test Corp  ")
     assert_equal "whitespace test corp", company.name
+  end
+
+  test "outstanding_balance works with automatic appointment price calculation" do
+    # Integration test: verify the full workflow without manually setting total_price
+    patient1 = Patient.create!(name: "Alice", company: @company)
+    patient2 = Patient.create!(name: "Bob", company: @company)
+
+    # Get real treatments and modifiers
+    pem = Treatment.find_by(code: "PEM") || Treatment.create!(
+      code: "PEM",
+      name: "Pre-Employment Medical",
+      price: BigDecimal("150.00"),
+      duration_minutes: 30
+    )
+    urgent = Modifier.find_by(code: "URGENT") || Modifier.create!(
+      code: "URGENT",
+      name: "Same-Day Service",
+      price_adjustment: BigDecimal("50.00")
+    )
+
+    # Create appointment without manual total_price (auto-calculated)
+    appt1 = Appointment.new(patient: patient1, treatment: pem)
+    appt1.save!
+    # Should be 150.00
+
+    # Create appointment with modifier (auto-calculated)
+    appt2 = Appointment.new(patient: patient2, treatment: pem)
+    appt2.modifiers << urgent
+    appt2.save!
+    # Should be 150.00 + 50.00 = 200.00
+
+    # Make a payment
+    Payment.create!(patient: patient1, amount: BigDecimal("100.00"))
+
+    # Balance should be: (150 + 200) - 100 = 250
+    assert_equal BigDecimal("250.00"), @company.outstanding_balance
   end
 end

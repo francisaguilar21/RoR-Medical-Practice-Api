@@ -10,8 +10,8 @@ class Company < ApplicationRecord
 
   # Calculate outstanding balance: total appointment costs - total payments
   def outstanding_balance
-    total_appointments = appointments.sum(:total_price) || BigDecimal("0")
-    total_payments = payments.sum(:amount) || BigDecimal("0")
+    total_appointments = appointments.sum(:total_price)
+    total_payments = payments.sum(:amount)
 
     total_appointments - total_payments
   end
