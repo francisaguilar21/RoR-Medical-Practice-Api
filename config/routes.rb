@@ -9,6 +9,14 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # API endpoints for Medical Practice
+  resources :patients, only: [ :create ]
+  resources :appointments, only: [ :create ]
+  resources :payments, only: [ :create ]
+
+  # Company balances endpoint
+  get "companies/balances", to: "companies#balances"
+
   # Defines the root path route ("/")
   # root "posts#index"
 end
