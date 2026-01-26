@@ -1,0 +1,84 @@
+{
+  "treatments": [
+    {
+      "code": "PEM",
+      "name": "Pre-Employment Medical",
+      "price": "150.00",
+      "duration_minutes": 30
+    },
+    {
+      "code": "HEALTH-SURV",
+      "name": "Health Surveillance Assessment",
+      "price": "120.00",
+      "duration_minutes": 20
+    },
+    {
+      "code": "DRUG-SCREEN",
+      "name": "Drug & Alcohol Screening",
+      "price": "85.00",
+      "duration_minutes": 15
+    },
+    {
+      "code": "FIT-TEST",
+      "name": "Respiratory Fit Test",
+      "price": "95.00",
+      "duration_minutes": 20
+    },
+    {
+      "code": "VACC",
+      "name": "Vaccination",
+      "price": "45.00",
+      "duration_minutes": 10
+    },
+    {
+      "code": "CONSULT",
+      "name": "Occupational Health Consultation",
+      "price": "180.00",
+      "duration_minutes": 45
+    },
+    {
+      "code": "AUDIO",
+      "name": "Audiometry Assessment",
+      "price": "65.00",
+      "duration_minutes": 15
+    },
+    {
+      "code": "VISION",
+      "name": "Vision Screening",
+      "price": "55.00",
+      "duration_minutes": 10
+    }
+  ],
+  "modifiers": [
+    {
+      "code": "EXECUTIVE",
+      "name": "Executive Assessment",
+      "description": "Extended assessment with comprehensive reporting",
+      "price_adjustment": "100.00"
+    },
+    {
+      "code": "URGENT",
+      "name": "Same-Day Service",
+      "description": "Priority booking for same-day appointments",
+      "price_adjustment": "50.00"
+    },
+    {
+      "code": "SAFETY-CRITICAL",
+      "name": "Safety Critical Worker",
+      "description": "Enhanced assessment for safety critical roles",
+      "price_adjustment": "75.00"
+    },
+    {
+      "code": "REMOTE",
+      "name": "Remote Location Service",
+      "description": "Service provided at client site outside metro area",
+      "price_adjustment": "120.00"
+    },
+    {
+      "code": "AFTER-HOURS",
+      "name": "After Hours Appointment",
+      "description": "Appointment outside standard business hours",
+      "price_adjustment": "60.00"
+    }
+  ]
+}
