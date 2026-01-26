@@ -8,8 +8,7 @@ require 'json'
 treatment_data_path = Rails.root.join('data', 'treatment_data.json')
 
 unless File.exist?(treatment_data_path)
-  puts "Warning: treatment_data.json not found at #{treatment_data_path}"
-  exit
+  abort "Error: treatment_data.json not found at #{treatment_data_path}"
 end
 
 data = JSON.parse(File.read(treatment_data_path))

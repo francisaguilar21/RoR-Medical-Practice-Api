@@ -3,14 +3,14 @@ class Company < ApplicationRecord
   has_many :appointments, through: :patients
   has_many :payments, through: :patients
 
-  validates :name, presence: true, uniqueness: { case_sensitive: false }
+  validates :name, presence: true, uniqueness: true
 
-  # Normalize name to be case-insensitive for lookups
+  # Normalize name for case-insensitive uniqueness
   before_validation :normalize_name
 
   private
 
   def normalize_name
-    self.name = name.strip if name.present?
+    self.name = name.strip.downcase if name.present?
   end
 end

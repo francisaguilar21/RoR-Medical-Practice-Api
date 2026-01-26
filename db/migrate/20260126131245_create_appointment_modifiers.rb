@@ -6,5 +6,7 @@ class CreateAppointmentModifiers < ActiveRecord::Migration[8.0]
 
       t.timestamps
     end
+
+    add_index :appointment_modifiers, [ :appointment_id, :modifier_id ], unique: true
   end
 end
