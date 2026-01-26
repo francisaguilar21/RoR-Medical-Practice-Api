@@ -1,25 +1,16 @@
 class PaymentsController < ApplicationController
+  include ApiResponses
+
   # POST /payments
   def create
-    patient = Patient.find(payment_params[:patient_id])
+    result = PaymentRecorder.new(payment_params.to_h.symbolize_keys).call
 
-    @payment = Payment.new(
-      patient: patient,
-      amount: payment_params[:amount]
-    )
-
-    if @payment.save
-      render json: {
-        id: @payment.id,
-        patient_id: @payment.patient_id,
-        amount: @payment.amount,
-        created_at: @payment.created_at
-      }, status: :created
+    if result.success?
+      render_success(result.data, status: :created)
     else
-      render json: { errors: @payment.errors.full_messages }, status: :unprocessable_entity
+      status = result.not_found? ? :not_found : :unprocessable_entity
+      render_error(result.errors, status: status)
     end
-  rescue ActiveRecord::RecordNotFound => e
-    render json: { errors: [ e.message ] }, status: :not_found
   end
 
   private
