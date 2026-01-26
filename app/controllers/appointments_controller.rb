@@ -1,6 +1,11 @@
 class AppointmentsController < ApplicationController
   # POST /appointments
   def create
+    # Validate required parameters
+    if appointment_params[:treatment_code].blank?
+      return render json: { errors: [ "Treatment code can't be blank" ] }, status: :unprocessable_entity
+    end
+
     patient = Patient.find(appointment_params[:patient_id])
     treatment = Treatment.find_by!(code: appointment_params[:treatment_code].upcase)
 
@@ -11,12 +16,14 @@ class AppointmentsController < ApplicationController
 
     # Add modifiers if provided
     if appointment_params[:modifier_codes].present?
-      modifier_codes = appointment_params[:modifier_codes].map(&:upcase)
+      # Normalize and deduplicate modifier codes
+      modifier_codes = appointment_params[:modifier_codes].map(&:upcase).uniq
       modifiers = Modifier.where(code: modifier_codes)
 
       if modifiers.count != modifier_codes.count
+        missing_codes = modifier_codes - modifiers.pluck(:code)
         return render json: {
-          errors: [ "One or more modifier codes not found: #{modifier_codes - modifiers.pluck(:code)}" ]
+          errors: [ "One or more modifier codes not found: #{missing_codes.join(', ')}" ]
         }, status: :unprocessable_entity
       end
 

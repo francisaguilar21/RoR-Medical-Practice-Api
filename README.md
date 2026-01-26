@@ -91,11 +91,13 @@ Content-Type: application/json
 {
   "appointment": {
     "patient_id": 1,
-    "treatment_code": "99213",
-    "modifier_codes": ["URGENT", "EXECUTIVE"]  // optional
+    "treatment_code": "PEM",
+    "modifier_codes": ["URGENT", "EXECUTIVE"]
   }
 }
 ```
+
+Note: `modifier_codes` is optional and can be omitted.
 
 ### Record Payment
 ```bash

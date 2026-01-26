@@ -69,4 +69,32 @@ class PatientsControllerTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert json["errors"].any? { |e| e.include?("Email") }
   end
+
+  test "should handle missing company_name" do
+    post patients_url, params: {
+      patient: {
+        name: "John Doe",
+        email: "john@example.com"
+      }
+    }, as: :json
+
+    assert_response :unprocessable_entity
+    json = JSON.parse(response.body)
+    assert_includes json["errors"], "Company name can't be blank"
+  end
+
+  test "should not create orphan company when patient validation fails" do
+    initial_company_count = Company.count
+
+    post patients_url, params: {
+      patient: {
+        name: "",
+        email: "john@example.com",
+        company_name: "Orphan Test Corp"
+      }
+    }, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal initial_company_count, Company.count, "Company should not be created when patient validation fails"
+  end
 end

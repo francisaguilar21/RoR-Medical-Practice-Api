@@ -140,4 +140,30 @@ class AppointmentsControllerTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert json["errors"].any? { |e| e.include?("INVALID") }
   end
+  test "should handle missing treatment_code" do
+    post appointments_url, params: {
+      appointment: {
+        patient_id: @patient.id
+      }
+    }, as: :json
+
+    assert_response :unprocessable_entity
+    json = JSON.parse(response.body)
+    assert_includes json["errors"], "Treatment code can't be blank"
+  end
+
+  test "should handle duplicate modifier codes" do
+    post appointments_url, params: {
+      appointment: {
+        patient_id: @patient.id,
+        treatment_code: "TEST",
+        modifier_codes: [ "MOD1", "MOD1", "MOD1" ]
+      }
+    }, as: :json
+
+    assert_response :created
+    json = JSON.parse(response.body)
+    assert_equal 1, json["modifiers"].length, "Duplicate modifiers should be deduplicated"
+    assert_equal "150.0", json["total_price"], "Price should only include modifier once"
+  end
 end
