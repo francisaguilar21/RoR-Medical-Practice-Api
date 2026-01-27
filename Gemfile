@@ -59,7 +59,7 @@ end
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   # Workaround for Rails 8.0.4 + minitest 6.x compatibility issue
-  gem "minitest", "~> 5.25"
+  gem "minitest", "~> 6.0"
   gem "capybara"
   gem "selenium-webdriver"
 end
